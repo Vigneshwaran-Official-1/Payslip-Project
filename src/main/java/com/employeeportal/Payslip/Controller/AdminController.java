@@ -85,13 +85,13 @@ public class AdminController {
 		return ResponseEntity.ok(payslips);
 	}
 	
-	// Upload payslip
+	
     @PostMapping("/upload")
     public ResponseEntity<?> uploadPayslip(@RequestBody PayslipRequest request) {
         return payslipService.savePayslip(request);
     }
 
-    // Get all payslips by employee ID
+    
     @GetMapping("/{employeeId}")
     public ResponseEntity<List<Payslip>> getPayslipsByEmployeeId(@PathVariable String employeeId) {
         List<Payslip> payslips = payslipService.getPayslipsByEmployeeId(employeeId);
