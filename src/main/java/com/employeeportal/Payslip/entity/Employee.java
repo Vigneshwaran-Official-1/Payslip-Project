@@ -1,7 +1,5 @@
 package com.employeeportal.Payslip.entity;
 
-
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -16,66 +14,73 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.JoinColumn;
 
 @Entity
-public class Employee {	
-	 	    
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Employee {
+
 	@Id
-    @NotBlank(message = "Employee ID is required")
+	@NotBlank(message = "Employee ID is required")
 	@Column(name = "emp_id", length = 255)
-    private String empId;
+	private String empId;
 
-    @NotBlank(message = "Employee name is required")
-    private String name;
+	@NotBlank(message = "Employee name is required")
+	private String name;
 
-    @NotBlank(message = "Designation is required")
-    private String designation;
+	@NotBlank(message = "Designation is required")
+	private String designation;
 
-    @NotBlank(message = "PAN number is required")
-    private String panNo;
+	@NotNull(message = "Date of Birth is required")
+	private LocalDate dob;
 
-    @NotNull(message = "Date of Birth is required")
-    private LocalDate dob;
+	@NotNull(message = "Joining Date is required")
+	private LocalDate joiningDate;
 
-    @NotNull(message = "Joining Date is required")
-    private LocalDate joiningDate;
-    @NotNull(message = "Salary  is required")
-    private double salary;
+	@NotNull(message = "City is required")
+	@Enumerated(EnumType.STRING)
+	private City city;
 
-    @NotBlank(message = "Location is required")
-    private String location;
+	@NotNull(message = "State is required")
+	@Enumerated(EnumType.STRING)
+	private State state;
 
-    @NotBlank(message = "Company name is required")
-    private String companyName;
+	@NotNull(message = "Nationality is required")
+	@Enumerated(EnumType.STRING)
+	private National national;
 
-    @NotBlank(message = "Company address is required")
-    private String companyAddress;
+	@ElementCollection
+	@CollectionTable(name = "employee_skills", joinColumns = @JoinColumn(name = "emp_id"))
+	@Column(name = "skill")
+	private List<String> skillSet;
 
-    @Email(message = "Email should be valid")
-    @NotBlank(message = "Email is required")
-    private String email;
-    
-   
-    @NotBlank(message = "Password is required")
-    private String password;
+	@Email(message = "Email should be valid")
+	@NotBlank(message = "Email is required")
+	private String email;
 
-    @Pattern(regexp = "\\d{10}", message = "Mobile number must be 10 digits")
-    @NotBlank(message = "Mobile number is required")
-    private String mobile;
-    
-    @Enumerated(EnumType.STRING)
-    private Roles role;
+	@NotBlank(message = "Password is required")
+	private String password;
 
-    @OneToMany(mappedBy = "employee", cascade = CascadeType.ALL)
-    @JsonManagedReference
-    private List<Payslip> payslips;
-    
+	@Pattern(regexp = "\\d{10}", message = "Mobile number must be 10 digits")
+	@NotBlank(message = "Mobile number is required")
+	private String mobile;
+
+	@Enumerated(EnumType.STRING)
+	private Roles role;
+
+	@OneToMany(mappedBy = "employee", cascade = CascadeType.ALL)
+	@JsonManagedReference
+	private List<Payslip> payslips;
 
 	public String getPassword() {
 		return password;
@@ -94,11 +99,11 @@ public class Employee {
 	}
 
 	public String getEmpId() {
-	    return empId;
+		return empId;
 	}
 
 	public void setEmpId(String empId) {
-	    this.empId = empId;
+		this.empId = empId;
 	}
 
 	public String getName() {
@@ -117,14 +122,6 @@ public class Employee {
 		this.designation = designation;
 	}
 
-	public String getPanNo() {
-		return panNo;
-	}
-
-	public void setPanNo(String panNo) {
-		this.panNo = panNo;
-	}
-
 	public LocalDate getDob() {
 		return dob;
 	}
@@ -139,38 +136,6 @@ public class Employee {
 
 	public void setJoiningDate(LocalDate joiningDate) {
 		this.joiningDate = joiningDate;
-	}
-
-	public double getSalary() {
-		return salary;
-	}
-
-	public void setSalary(double salary) {
-		this.salary = salary;
-	}
-
-	public String getLocation() {
-		return location;
-	}
-
-	public void setLocation(String location) {
-		this.location = location;
-	}
-
-	public String getCompanyName() {
-		return companyName;
-	}
-
-	public void setCompanyName(String companyName) {
-		this.companyName = companyName;
-	}
-
-	public String getCompanyAddress() {
-		return companyAddress;
-	}
-
-	public void setCompanyAddress(String companyAddress) {
-		this.companyAddress = companyAddress;
 	}
 
 	public String getEmail() {
@@ -193,11 +158,40 @@ public class Employee {
 		return payslips;
 	}
 
+	public City getCity() {
+		return city;
+	}
+
+	public void setCity(City city) {
+		this.city = city;
+	}
+
+	public State getState() {
+		return state;
+	}
+
+	public void setState(State state) {
+		this.state = state;
+	}
+
+	public National getNational() {
+		return national;
+	}
+
+	public void setNational(National national) {
+		this.national = national;
+	}
+
+	public List<String> getSkillSet() {
+		return skillSet;
+	}
+
+	public void setSkillSet(List<String> skillSet) {
+		this.skillSet = skillSet;
+	}
+
 	public void setPayslips(List<Payslip> payslips) {
 		this.payslips = payslips;
 	}
-    
-    
-	   
-	
-	}
+
+}

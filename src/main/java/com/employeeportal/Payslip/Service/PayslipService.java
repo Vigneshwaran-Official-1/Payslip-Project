@@ -5,6 +5,7 @@ import java.io.FileInputStream;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+
+import com.employeeportal.Payslip.Exception.ResourceNotFoundException;
 import com.employeeportal.Payslip.Repository.EmployeeRepository;
 import com.employeeportal.Payslip.Repository.PayslipRepository;
 import com.employeeportal.Payslip.entity.Employee;
@@ -37,46 +40,60 @@ public class PayslipService {
 	private EmployeeService employeeService;
 	
 	DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+	
+	  private final String uploadDir = "C:/payslips/";
 
-	public ResponseEntity<?> savePayslip(PayslipRequest request) {
-	    // Step 1: Validate employee
-	    Optional<Employee> employeeOpt = employeeService.getEmployeeById(request.getEmployeeId());
-	    if (employeeOpt.isEmpty()) {
-	        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employee ID not found!");
+	    public void createUploadDirIfNotExists() {
+	        File directory = new File(uploadDir);
+	        if (!directory.exists()) {
+	            boolean created = directory.mkdirs();
+	            if (!created) {
+	                throw new RuntimeException("Could not create upload directory");
+	            }
+	        }
 	    }
-	    Employee employee = employeeOpt.get();
+	    public ResponseEntity<String> savePayslip(PayslipRequest request) {
+	        try {
+	            Employee employee = employeeRepo.findById(request.getEmployeeId())
+	                .orElseThrow(() -> new ResourceNotFoundException("Employee ID not found!"));
 
-	    // Step 2: Calculate totals
-	    double totalEarnings = calculateTotal(request);
-	    double totalDeductions = calculateTotalDeductions(request);
-	    double netSalary = totalEarnings - totalDeductions;
+	            createUploadDirIfNotExists();
 
-	    // Step 3: Create payslip
-	    Payslip payslip = new Payslip();
-	    payslip.setEmployee(employee); // ✅ IMPORTANT
-	    payslip.setBasicSalary(request.getBasicSalary());
-	    payslip.setHra(request.getHra());
-	    payslip.setMedical(request.getMedical());
-	    payslip.setConveyance(request.getConveyance());
-	    payslip.setFlexi(request.getFlexi());
-	    payslip.setLeaveDeductions(request.getLeaveDeductions());
-	    payslip.setTds(request.getTds());
-	    payslip.setTotalEarnings(totalEarnings);
-	    payslip.setTotalDeductions(totalDeductions);
-	    payslip.setNetSalary(netSalary);
-	    payslip.setMonth(request.getMonth());
-	    payslip.setYear(request.getYear());
+	            double totalEarnings = calculateGrossSalary(request);
+	            double totalDeductions = calculateTotalDeductions(request);
+	            double netSalary = totalEarnings - totalDeductions;
 
-	    // File details
-	    payslip.setFileName(request.getFileName());
-	    payslip.setFilePath(uploadDir + request.getFileName());
-	    payslip.setUploadDate(LocalDate.now());
+	            Payslip payslip = new Payslip();
+	            payslip.setEmployee(employee);
+	            payslip.setBasicSalary(request.getBasicSalary());
+	            payslip.setHra(request.getHra());
+	            payslip.setMedical(request.getMedical());
+	            payslip.setConveyance(request.getConveyance());
+	            payslip.setFlexi(request.getFlexi());
+	            payslip.setLeaveDeductions(request.getLeaveDeductions());
+	            payslip.setTds(request.getTds());
+	            payslip.setTotalEarnings(totalEarnings);
+	            payslip.setTotalDeductions(totalDeductions);
+	            payslip.setNetSalary(netSalary);
+	            payslip.setMonth(request.getMonth());
+	            payslip.setYear(request.getYear());
+	            payslip.setUploadDate(LocalDate.now());
 
-	    payslipRepository.save(payslip);
+	            String fileName = "payslip_" + request.getMonth().name().toLowerCase() + "_" + request.getYear() + ".pdf";
+	            String filePath = uploadDir + fileName;
+	            payslip.setFileName(fileName);
+	            payslip.setFilePath(filePath);
 
-	    return ResponseEntity.ok("Payslip saved successfully for employee: " + employee.getName());
-	}	
-	private double calculateGrossSalary(PayslipRequest request) {
+	            payslipRepository.save(payslip);
+
+	            return ResponseEntity.ok("Payslip saved successfully for employee: " + employee.getName());
+
+	        } catch (Exception e) {
+	            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+	                                 .body("Failed to save payslip due to: " + e.getMessage());
+	        }
+	    }	    
+    	private double calculateGrossSalary(PayslipRequest request) {
 	    return request.getBasicSalary() 
 	            + request.getHra() 
 	            + request.getMedical() 
@@ -95,39 +112,75 @@ public class PayslipService {
 				+ request.getFlexi() - request.getLeaveDeductions();
 	}
 
-	public List<Payslip> getPayslipsByRange(String empId, int year, int startMonth, int endMonth) {
+	public List<Payslip> getPayslipsByRange(String empId, int year, int startMonth, int endMonth) throws ResourceNotFoundException {
+	    if (startMonth < 1 || startMonth > 12) {
+	        throw new IllegalArgumentException("startMonth must be between 1 and 12");
+	    }
+	    if (endMonth < 1 || endMonth > 12) {
+	        throw new IllegalArgumentException("endMonth must be between 1 and 12");
+	    }
+	    if (startMonth > endMonth) {
+	        throw new IllegalArgumentException("startMonth cannot be greater than endMonth");
+	    }
+
 	    LocalDate startDate = LocalDate.of(year, startMonth, 1);
 	    LocalDate endDate = LocalDate.of(year, endMonth, YearMonth.of(year, endMonth).lengthOfMonth());
-	    return payslipRepository.findByEmployeeEmpIdAndUploadDateBetween(empId, startDate, endDate);
+
+	    List<Payslip> payslips = payslipRepository.findByEmployeeEmpIdAndUploadDateBetween(empId, startDate, endDate);
+	    if (payslips == null || payslips.isEmpty()) {
+	        throw new ResourceNotFoundException("No payslips found for employee in the given date range.");
+	    }
+	    return payslips;
 	}
 
 
-	public List<Payslip> getPayslipsByEmployeeId(String employeeId) {
-		return payslipRepository.findByEmployeeEmpId(employeeId);
+	public List<Payslip> getPayslipsByEmployeeId(String employeeId) throws ResourceNotFoundException {
+	    List<Payslip> payslips = payslipRepository.findByEmployeeEmpId(employeeId);
+	    if (payslips == null || payslips.isEmpty()) {
+	        throw new ResourceNotFoundException("No payslips found for employee ID: " + employeeId);
+	    }
+	    return payslips;
 	}
 
-	private final String uploadDir = "C:/payslips/";
+
+
 
 	public ResponseEntity<?> downloadPayslipByEmployeeId(String employeeId) {
-		List<Payslip> list = payslipRepository.findByEmployeeEmpId(employeeId);
-		if (list.isEmpty()) {
-			return ResponseEntity.status(404).body("No payslip found for this employee.");
-		}
+	    List<Payslip> list = payslipRepository.findByEmployeeEmpId(employeeId);
+	    if (list.isEmpty()) {
+	        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No payslip found for this employee.");
+	    }
 
-		try {
-			Payslip payslip = list.get(0);
-			File file = new File(payslip.getFilePath());
+	    try {
+	        Payslip payslip = list.stream()
+	                              .max(Comparator.comparing(Payslip::getUploadDate))
+	                              .orElse(null);
 
-			HttpHeaders headers = new HttpHeaders();
-			headers.setContentDisposition(
-					ContentDisposition.builder("attachment").filename(payslip.getFileName()).build());
+	        if (payslip == null) {
+	            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No payslip available.");
+	        }
 
-			InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
+	        File file = new File(payslip.getFilePath());
 
-			return ResponseEntity.ok().headers(headers).contentType(MediaType.APPLICATION_PDF).body(resource);
-		} catch (Exception e) {
-			return ResponseEntity.status(500).body("Failed to download file.");
-		}
+	        if (!file.exists() || !file.canRead()) {
+	            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Payslip file not found.");
+	        }
+
+	        HttpHeaders headers = new HttpHeaders();
+	        headers.setContentDisposition(
+	            ContentDisposition.builder("attachment").filename(payslip.getFileName()).build());
+
+	        InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
+
+	        return ResponseEntity.ok()
+	                             .headers(headers)
+	                             .contentType(MediaType.APPLICATION_PDF)
+	                             .body(resource);
+
+	    } catch (Exception e) {
+	        
+	        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to download file.");
+	    }
 	}
 
 }

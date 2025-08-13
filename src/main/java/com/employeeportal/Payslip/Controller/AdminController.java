@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.employeeportal.Payslip.Exception.ResourceNotFoundException;
 import com.employeeportal.Payslip.Repository.EmployeeRepository;
 import com.employeeportal.Payslip.Repository.PayslipRepository;
 import com.employeeportal.Payslip.Service.AdminService;
@@ -67,53 +68,56 @@ public class AdminController {
 		return ResponseEntity.ok(savedAdmin);
 	}
 
-	@GetMapping("/find/{id}")
-	public ResponseEntity<?> getAdminById(@PathVariable Long id) {
-		Optional<Admin> admin = adminService.getAdminById(id);
-		return admin.isPresent() ? ResponseEntity.ok(admin.get()) : ResponseEntity.status(404).body("Admin not found");
-	}
+	 @GetMapping("/find/{id}")
+	    public ResponseEntity<Admin> getAdminById(@PathVariable Long id) throws ResourceNotFoundException {
+	        Admin admin = adminService.getAdminById(id)
+	                .orElseThrow(() -> new ResourceNotFoundException("Admin not found with ID: " + id));
+	        return ResponseEntity.ok(admin);
+	    }
 
-	@DeleteMapping("/delete/{id}")
-	public ResponseEntity<String> deleteAdmin(@PathVariable Long id) {
-		return ResponseEntity.ok(adminService.deleteAdmin(id));
-	}
+	    @DeleteMapping("/delete/{id}")
+	    public ResponseEntity<String> deleteAdmin(@PathVariable Long id) throws ResourceNotFoundException {
+	        if (!adminService.getAdminById(id).isPresent()) {
+	            throw new ResourceNotFoundException("Admin not found with ID: " + id);
+	        }
+	        return ResponseEntity.ok(adminService.deleteAdmin(id));
+	    }
 
+	    @PostMapping("/upload")
+	    public ResponseEntity<?> uploadPayslip(@RequestBody PayslipRequest request) throws ResourceNotFoundException {
+	        try {
+	            ResponseEntity<String> message = payslipService.savePayslip(request);
+	            return ResponseEntity.status(HttpStatus.CREATED).body(message);
+	        } catch (Exception e) {
+	            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to save payslip: " + e.getMessage());
+	        }
+	    }
 
-	@GetMapping("/find/{employeeId}")
-	public ResponseEntity<List<Payslip>> getPayslipsByEmployeeId1(@PathVariable String employeeId) {
-		List<Payslip> payslips = payslipService.getPayslipsByEmployeeId(employeeId);
-		return ResponseEntity.ok(payslips);
-	}
-	
-	
-    @PostMapping("/upload")
-    public ResponseEntity<?> uploadPayslip(@RequestBody PayslipRequest request) {
-        return payslipService.savePayslip(request);
-    }
+	    @GetMapping("/{employeeId}")
+	    public ResponseEntity<List<Payslip>> getPayslipsByEmployeeId(@PathVariable String employeeId) throws ResourceNotFoundException {
+	        List<Payslip> payslips = payslipService.getPayslipsByEmployeeId(employeeId);
+	        if (payslips.isEmpty()) {
+	            throw new ResourceNotFoundException("No payslips found for employee ID: " + employeeId);
+	        }
+	        return ResponseEntity.ok(payslips);
+	    }
 
-    
-    @GetMapping("/{employeeId}")
-    public ResponseEntity<List<Payslip>> getPayslipsByEmployeeId(@PathVariable String employeeId) {
-        List<Payslip> payslips = payslipService.getPayslipsByEmployeeId(employeeId);
-        return ResponseEntity.ok(payslips);
-    }
+	    @GetMapping("/range")
+	    public ResponseEntity<List<Payslip>> getPayslipsByRange(
+	            @RequestParam String employeeId,
+	            @RequestParam int year,
+	            @RequestParam int startMonth,
+	            @RequestParam int endMonth) throws ResourceNotFoundException {
+	        List<Payslip> payslips = payslipService.getPayslipsByRange(employeeId, year, startMonth, endMonth);
+	        if (payslips.isEmpty()) {
+	            throw new ResourceNotFoundException("No payslips found for given date range");
+	        }
+	        return ResponseEntity.ok(payslips);
+	    }
 
-  
-    @GetMapping("/range")
-    public ResponseEntity<List<Payslip>> getPayslipsByRange(
-            @RequestParam String employeeId,
-            @RequestParam int year,
-            @RequestParam int startMonth,
-            @RequestParam int endMonth) {
-        List<Payslip> payslips = payslipService.getPayslipsByRange(employeeId, year, startMonth, endMonth);
-        return ResponseEntity.ok(payslips);
-    }
-
-   
-    @GetMapping("/download/{employeeId}")
-    public ResponseEntity<?> downloadPayslip(@PathVariable String employeeId) {
-        return payslipService.downloadPayslipByEmployeeId(employeeId);
-    }
-}
+	    @GetMapping("/download/{employeeId}")
+	    public ResponseEntity<?> downloadPayslip(@PathVariable String employeeId) {
+	        return payslipService.downloadPayslipByEmployeeId(employeeId);
+	    }}
 
 	

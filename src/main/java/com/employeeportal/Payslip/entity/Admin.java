@@ -38,10 +38,10 @@ public class Admin {
     @Column(nullable = false)
     private Roles role;
 
-    // Constructors
+    
     public Admin() {}
 
-    // Getters and Setters
+    
     public Long getAdminId() {
         return adminId;
     }

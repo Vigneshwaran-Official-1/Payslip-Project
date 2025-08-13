@@ -31,6 +31,7 @@ public class SecurityConfig {
 	private UserDetailsServiceImpl userDetailsService;
 	@Autowired
 	PasswordEncoder passwordEncoder;
+	  
 	@Value("${frontend.url}")
 	private String frontendUrl;
 
@@ -44,73 +45,47 @@ public class SecurityConfig {
 //				.addFilterBefore(jwtFilterConfig, UsernamePasswordAuthenticationFilter.class).build();
 //	}
 	@Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        return http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/admin/save").permitAll()
-                .requestMatchers("/auth/login").permitAll() 
-                .requestMatchers("/admin/**").hasRole("ADMIN")
-                .requestMatchers("/emp/**").hasRole("EMPLOYEE")
-                .anyRequest().authenticated()
-            )
-            .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .addFilterBefore(jwtFilterConfig, UsernamePasswordAuthenticationFilter.class)
-            .build();
-    }
-
-	@Bean
-	public CorsConfigurationSource corsConfigurationSource() {
-		CorsConfiguration configuration = new CorsConfiguration();
-		configuration.setAllowedOrigins(Arrays.asList(frontendUrl));
-		configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-		configuration.setAllowedHeaders(Arrays.asList("*"));
-		configuration.setAllowCredentials(true);
-
-		org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", configuration);
-		return source;
+	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+	    return http
+	        .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+	        .csrf(csrf -> csrf.disable())
+	        .authorizeHttpRequests(auth -> auth
+	            .requestMatchers("/admin/save").permitAll()
+	            .requestMatchers("/auth/login").permitAll()
+	            .requestMatchers("/admin/**").hasRole("ADMIN")
+	            .requestMatchers("/emp/**").hasRole("EMPLOYEE")
+	            .anyRequest().authenticated()
+	        )
+	        .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+	        .addFilterBefore(jwtFilterConfig, UsernamePasswordAuthenticationFilter.class)
+	        .build();
 	}
 
 	@Bean
-	public AuthenticationProvider databaseAuthenticationProvider() {
+	public CorsConfigurationSource corsConfigurationSource() {
+	    CorsConfiguration configuration = new CorsConfiguration();
+	    configuration.setAllowedOrigins(Arrays.asList(frontendUrl));
+	    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+	    configuration.setAllowedHeaders(Arrays.asList("*"));
+	    configuration.setAllowCredentials(true);
+
+	    org.springframework.web.cors.UrlBasedCorsConfigurationSource source =
+	            new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+	    source.registerCorsConfiguration("/**", configuration);
+	    return source;
+	}
+
+	@Bean
+	public AuthenticationProvider authenticationProvider() {
 	    DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-	    provider.setUserDetailsService(userDetailsService); 
+	    provider.setUserDetailsService(userDetailsService);
 	    provider.setPasswordEncoder(passwordEncoder);
 	    return provider;
 	}
 
 	@Bean
-	public AuthenticationProvider authenticationProvider() {
-		DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-
-		provider.setUserDetailsService(userDetailsService);
-		provider.setPasswordEncoder(passwordEncoder);
-		return provider;
-	}
-
-	@Bean
-	public AuthenticationProvider inMemoryAdminAuthenticationProvider() {
-		DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-		provider.setUserDetailsService(username -> {
-			if ("debugiz@gmail.com".equalsIgnoreCase(username)) {
-				return org.springframework.security.core.userdetails.User.withUsername("debugiz@gmail.com")
-						.password(passwordEncoder.encode("debug123")).roles("ADMIN").build();
-			}
-			throw new UsernameNotFoundException("User not found");
-		});
-		provider.setPasswordEncoder(passwordEncoder);
-		return provider;
-	}
-	@Bean
 	public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
-	    return new org.springframework.security.authentication.ProviderManager(
-	        Arrays.asList(
-	            inMemoryAdminAuthenticationProvider(),
-	            databaseAuthenticationProvider()
-	        )
-	    );
+	    return config.getAuthenticationManager(); 
 	}
 
 }

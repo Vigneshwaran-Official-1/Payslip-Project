@@ -18,9 +18,10 @@ public class PayslipResponseDTO {
     private String employeeName;
     private String designation;
     private String location;
-    private int month;
+    private MonthName month;
     private int year;
-
+    private String fileName;           
+    private String fileDownloadUrl;
 
     private Map<String, Double> earnings;
     private Map<String, Double> deductions;
@@ -28,6 +29,7 @@ public class PayslipResponseDTO {
     private double totalEarnings;
     private double totalDeductions;
     private double netSalary;
+    
 	public String getEmployeeId() {
 		return employeeId;
 	}
@@ -52,10 +54,10 @@ public class PayslipResponseDTO {
 	public void setLocation(String location) {
 		this.location = location;
 	}
-	public int getMonth() {
+	public MonthName getMonth() {
 		return month;
 	}
-	public void setMonth(int month) {
+	public void setMonth(MonthName month) {
 		this.month = month;
 	}
 	public int getYear() {
@@ -95,7 +97,8 @@ public class PayslipResponseDTO {
 	public void setNetSalary(double netSalary) {
 		this.netSalary = netSalary;
 	}
-    
+
+   
     
     
     

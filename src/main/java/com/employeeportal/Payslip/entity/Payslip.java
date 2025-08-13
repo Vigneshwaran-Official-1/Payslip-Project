@@ -9,6 +9,8 @@ import lombok.*;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -38,16 +40,15 @@ public class Payslip {
 
     @PastOrPresent(message = "Upload date cannot be in the future")
     private LocalDate uploadDate;
-
+    
     @NotBlank(message = "File name is required")
     private String fileName;
 
     @NotBlank(message = "File path is required")
     private String filePath;
 
-    @Min(value = 1, message = "Month must be between 1 and 12")
-    @Max(value = 12, message = "Month must be between 1 and 12")
-    private int month;
+    @Enumerated(EnumType.STRING)
+    private MonthName month;
 
     @Min(value = 2000, message = "Year must be greater than or equal to 2000")
     private int year;
@@ -122,13 +123,7 @@ public class Payslip {
 		this.filePath = filePath;
 	}
 
-	public int getMonth() {
-		return month;
-	}
-
-	public void setMonth(int month) {
-		this.month = month;
-	}
+	
 
 	public int getYear() {
 		return year;
@@ -217,6 +212,15 @@ public class Payslip {
 	public void setNetSalary(double netSalary) {
 		this.netSalary = netSalary;
 	}
+
+	public MonthName getMonth() {
+		return month;
+	}
+
+	public void setMonth(MonthName month) {
+		this.month = month;
+	}
+	
     
 
 	}

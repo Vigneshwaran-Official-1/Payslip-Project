@@ -35,7 +35,7 @@ import com.employeeportal.Payslip.entity.Employee;
 import com.employeeportal.Payslip.entity.Payslip;
 
 @RestController
-@RequestMapping("/emp")
+@RequestMapping("/admin/emp")
 public class EmployeeController {
 
 	@Autowired
@@ -46,7 +46,8 @@ public class EmployeeController {
 	EmployeeRepository empRepo;
 	@Autowired
 	DownloadAuditLogRepo auditRepo;
-
+	
+	      @PreAuthorize("hasRole('ADMIN')")
 	 	@PostMapping("/save")
 	    public ResponseEntity<?> createEmployee(@RequestBody Employee emp) {
 	        Employee createdEmp = empService.registerEmployee(emp);
