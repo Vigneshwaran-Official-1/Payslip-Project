@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EntityScan(basePackages = "com.employeeportal.Payslip.entity")
 @EnableJpaRepositories(basePackages = "com.employeeportal.Payslip.Repository")
 @ComponentScan(basePackages = "com.employeeportal")
+
 public class PayslipApplication {
 
 	public static void main(String[] args) {

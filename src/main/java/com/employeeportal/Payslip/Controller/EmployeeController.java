@@ -1,15 +1,21 @@
 package com.employeeportal.Payslip.Controller;
 
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -101,6 +107,50 @@ public class EmployeeController {
 	        List<Payslip> payslips = payRepo.findByEmployeeEmpIdAndUploadDateBetween(id, startDate, endDate);
 
 	        return ResponseEntity.ok(payslips);
+	    }
+	    
+	    @GetMapping("/download/{employeeId}")
+	    public ResponseEntity<?> downloadPayslipByEmployeeId(@PathVariable String employeeId) {
+	        List<Payslip> list = payRepo.findByEmployeeEmpId(employeeId);
+	        if (list.isEmpty()) {
+	            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+	                                 .body("No payslip found for this employee.");
+	        }
+
+	        try {
+	            Payslip payslip = list.stream()
+	                                  .max(Comparator.comparing(Payslip::getUploadDate))
+	                                  .orElse(null);
+
+	            if (payslip == null) {
+	                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+	                                     .body("No payslip available.");
+	            }
+
+	            File file = new File(payslip.getFilePath());
+
+	            if (!file.exists() || !file.canRead()) {
+	                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+	                                     .body("Payslip file not found.");
+	            }
+
+	            HttpHeaders headers = new HttpHeaders();
+	            headers.setContentDisposition(
+	                ContentDisposition.builder("attachment")
+	                                  .filename(payslip.getFileName())
+	                                  .build());
+
+	            InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
+
+	            return ResponseEntity.ok()
+	                                 .headers(headers)
+	                                 .contentType(MediaType.APPLICATION_PDF)
+	                                 .body(resource);
+
+	        } catch (Exception e) {
+	            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+	                                 .body("Failed to download file.");
+	        }
 	    }
 //	@GetMapping("/employee/payslips/{id}")
 //	@PreAuthorize("hasRole('EMPLOYEE')")

@@ -32,18 +32,8 @@ public class SecurityConfig {
 	@Autowired
 	PasswordEncoder passwordEncoder;
 	  
-	@Value("${frontend.url}")
-	private String frontendUrl;
 
-//	@Bean
-//	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-//		return http.cors(cors -> cors.configurationSource(corsConfigurationSource())).csrf(csrf -> csrf.disable())
-//				.authorizeHttpRequests(auth -> auth.requestMatchers("/admin/save").permitAll()
-//						.requestMatchers("/auth/login/").permitAll().anyRequest().authenticated())
-//				.sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-//				.authenticationProvider(authenticationProvider())
-//				.addFilterBefore(jwtFilterConfig, UsernamePasswordAuthenticationFilter.class).build();
-//	}
+
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 	    return http
@@ -64,7 +54,7 @@ public class SecurityConfig {
 	@Bean
 	public CorsConfigurationSource corsConfigurationSource() {
 	    CorsConfiguration configuration = new CorsConfiguration();
-	    configuration.setAllowedOrigins(Arrays.asList(frontendUrl));
+	    configuration.setAllowedOrigins(Arrays.asList("http://localhost:4200")); 
 	    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
 	    configuration.setAllowedHeaders(Arrays.asList("*"));
 	    configuration.setAllowCredentials(true);
@@ -74,6 +64,7 @@ public class SecurityConfig {
 	    source.registerCorsConfiguration("/**", configuration);
 	    return source;
 	}
+
 
 	@Bean
 	public AuthenticationProvider authenticationProvider() {
